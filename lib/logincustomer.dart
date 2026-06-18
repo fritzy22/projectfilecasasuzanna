@@ -40,7 +40,11 @@ class _LoginCustomerPageState extends State<LoginCustomerPage> {
         password: password,
       );
 
-      final user = userCredential.user!;
+      final user = userCredential.user;
+      if (user == null) {
+        if (mounted) setState(() => errorMessage = "Login failed. Please try again.");
+        return;
+      }
 
       final userDoc = await FirebaseFirestore.instance
           .collection("users")
@@ -48,7 +52,7 @@ class _LoginCustomerPageState extends State<LoginCustomerPage> {
           .get();
 
       if (!userDoc.exists) {
-        setState(() => errorMessage = "User record not found.");
+        if (mounted) setState(() => errorMessage = "User record not found.");
         await FirebaseAuth.instance.signOut();
         return;
       }
@@ -56,6 +60,7 @@ class _LoginCustomerPageState extends State<LoginCustomerPage> {
       final role = userDoc.data()?["role"]?.toString().toLowerCase();
 
       if (role == "customer") {
+        if (!mounted) return;
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -63,16 +68,18 @@ class _LoginCustomerPageState extends State<LoginCustomerPage> {
           ),
         );
       } else {
-        setState(() => errorMessage = "Access denied. Not a customer.");
+        if (mounted) setState(() => errorMessage = "Access denied. Not a customer.");
         await FirebaseAuth.instance.signOut();
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => errorMessage = e.message ?? "Login failed.");
+      if (mounted) setState(() => errorMessage = e.message ?? "Login failed.");
     } catch (e) {
-      setState(() => errorMessage = e.toString());
+      if (mounted) {
+        setState(() => errorMessage = "An unexpected error occurred. Please try again.");
+      }
+    } finally {
+      if (mounted) setState(() => isLoading = false);
     }
-
-    setState(() => isLoading = false);
   }
 
   @override
