@@ -1,18 +1,35 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:projectfilecasasuzanna/main.dart';
+import 'helpers/firebase_mock.dart';
 
 void main() {
-  testWidgets('HomePage renders correctly', (WidgetTester tester) async {
-    // Build the app
+  setupFirebaseCoreMocks();
+
+  setUpAll(() async {
+    await Firebase.initializeApp();
+  });
+
+  testWidgets('CasaSuzannaApp renders MaterialApp', (WidgetTester tester) async {
     await tester.pumpWidget(const CasaSuzannaApp());
 
-    // Verify that the HomePage is displayed by checking for a known widget or text
     expect(find.byType(MaterialApp), findsOneWidget);
+  });
 
-    // If your HomePage has a title or button, check it:
-    // Replace 'Book Now' with actual text in your HomePage button
-    expect(find.text('Book Now'), findsOneWidget);
+  testWidgets('CasaSuzannaApp renders HomePage with CASA SUZANNA title',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const CasaSuzannaApp());
+
+    expect(find.text('CASA SUZANNA'), findsOneWidget);
+  });
+
+  testWidgets('CasaSuzannaApp has correct theme', (WidgetTester tester) async {
+    await tester.pumpWidget(const CasaSuzannaApp());
+
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.debugShowCheckedModeBanner, isFalse);
+    expect(materialApp.title, 'Casa Suzanna');
   });
 }
