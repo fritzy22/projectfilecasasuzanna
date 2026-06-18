@@ -94,6 +94,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
         "createdAt": FieldValue.serverTimestamp(),
       });
 
+      if (!mounted) return;
+
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -126,6 +128,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
       await FirebaseAuth.instance.signOut();
 
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -133,15 +136,17 @@ class _BookingFormPageState extends State<BookingFormPage> {
         ),
       );
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? "Auth Error")),
+        SnackBar(content: Text(e.message ?? "Authentication error. Please try again.")),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
+        const SnackBar(content: Text("An unexpected error occurred. Please try again.")),
       );
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) setState(() => isLoading = false);
     }
   }
 

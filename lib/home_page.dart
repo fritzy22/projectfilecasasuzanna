@@ -159,6 +159,7 @@ class _HomePageState extends State<HomePage> {
     calculateDuration();
     calculateTotalAmount();
 
+    if (!mounted) return;
     setState(() {
       isChecking = true;
       availabilityMessage = "";
@@ -189,26 +190,32 @@ class _HomePageState extends State<HomePage> {
         }
       }
 
+      if (!mounted) return;
       setState(() {
         if (available) {
-          availabilityMessage = "✅ Package Available!";
+          availabilityMessage = "Package Available!";
           showPackage = true;
         } else {
-          availabilityMessage = "❌ Package Not Available";
+          availabilityMessage = "Package Not Available";
           showPackage = false;
           totalAmountText = "";
         }
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        availabilityMessage = "Error checking availability";
+        availabilityMessage = "Error checking availability. Please try again.";
+        showPackage = false;
         totalAmountText = "";
       });
+      debugPrint("checkAvailability error: $e");
+    } finally {
+      if (mounted) {
+        setState(() {
+          isChecking = false;
+        });
+      }
     }
-
-    setState(() {
-      isChecking = false;
-    });
   }
 
   @override

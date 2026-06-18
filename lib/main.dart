@@ -6,9 +6,23 @@ import 'package:projectfilecasasuzanna/home_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    runApp(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Text(
+            'Failed to initialize the app. Please try again later.',
+            style: TextStyle(fontSize: 16, color: Colors.red),
+          ),
+        ),
+      ),
+    ));
+    return;
+  }
 
   runApp(const CasaSuzannaApp());
 }

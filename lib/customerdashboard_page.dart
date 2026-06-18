@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class CustomerDashboardPage extends StatelessWidget {
+class CustomerDashboardPage extends StatefulWidget {
   const CustomerDashboardPage({super.key});
 
+  @override
+  State<CustomerDashboardPage> createState() => _CustomerDashboardPageState();
+}
+
+class _CustomerDashboardPageState extends State<CustomerDashboardPage> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
-    // If somehow user is null
     if (user == null) {
       return const Scaffold(
         body: Center(
@@ -25,26 +29,65 @@ class CustomerDashboardPage extends StatelessWidget {
         backgroundColor: Colors.green,
         actions: [
 
-          /// 🔐 RESET PASSWORD
+          /// RESET PASSWORD
           IconButton(
             icon: const Icon(Icons.lock_reset),
             onPressed: () async {
-              await FirebaseAuth.instance
-                  .sendPasswordResetEmail(email: user.email!);
+              try {
+                final email = user.email;
+                if (email == null || email.isEmpty) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("No email associated with this account."),
+                    ),
+                  );
+                  return;
+                }
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Password reset email sent."),
-                ),
-              );
+                await FirebaseAuth.instance
+                    .sendPasswordResetEmail(email: email);
+
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Password reset email sent."),
+                  ),
+                );
+              } on FirebaseAuthException catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(e.message ?? "Failed to send reset email."),
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Failed to send password reset email. Please try again."),
+                  ),
+                );
+              }
             },
           ),
 
-          /// 🚪 LOGOUT
+          /// LOGOUT
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              await FirebaseAuth.instance.signOut();
+              try {
+                await FirebaseAuth.instance.signOut();
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Failed to sign out. Please try again."),
+                  ),
+                );
+                return;
+              }
+              if (!mounted) return;
               Navigator.pop(context);
             },
           ),
@@ -135,33 +178,42 @@ class CustomerDashboardPage extends StatelessWidget {
                       Row(
                         children: [
 
-                          /// ❌ CANCEL BUTTON (Only if Pending)
+                          /// CANCEL BUTTON (Only if Pending)
                           if (status == "Pending")
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.red,
                               ),
                               onPressed: () async {
+                                try {
+                                  await FirebaseFirestore.instance
+                                      .collection("bookings")
+                                      .doc(booking.id)
+                                      .update({
+                                    "status": "Cancelled",
+                                  });
 
-                                await FirebaseFirestore.instance
-                                    .collection("bookings")
-                                    .doc(booking.id)
-                                    .update({
-                                  "status": "Cancelled",
-                                });
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Booking Cancelled"),
-                                  ),
-                                );
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text("Booking Cancelled"),
+                                    ),
+                                  );
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text("Failed to cancel booking. Please try again."),
+                                    ),
+                                  );
+                                }
                               },
                               child: const Text("Cancel"),
                             ),
 
                           const SizedBox(width: 10),
 
-                          /// 💰 PAY 50% (Only if Approved & Unpaid)
+                          /// PAY 50% (Only if Approved & Unpaid)
                           if (status == "Approved" &&
                               paymentStatus == "Unpaid")
                             ElevatedButton(
@@ -169,25 +221,34 @@ class CustomerDashboardPage extends StatelessWidget {
                                 backgroundColor: Colors.green,
                               ),
                               onPressed: () async {
+                                try {
+                                  await FirebaseFirestore.instance
+                                      .collection("bookings")
+                                      .doc(booking.id)
+                                      .update({
+                                    "paymentStatus": "Downpayment Paid",
+                                    "paidAmount": downPayment,
+                                  });
 
-                                await FirebaseFirestore.instance
-                                    .collection("bookings")
-                                    .doc(booking.id)
-                                    .update({
-                                  "paymentStatus": "Downpayment Paid",
-                                  "paidAmount": downPayment,
-                                });
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      "50% Payment (₱${downPayment.toStringAsFixed(0)}) Recorded",
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        "50% Payment (\u20B1${downPayment.toStringAsFixed(0)}) Recorded",
+                                      ),
                                     ),
-                                  ),
-                                );
+                                  );
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text("Failed to process payment. Please try again."),
+                                    ),
+                                  );
+                                }
                               },
                               child: Text(
-                                "Pay 50% (₱${downPayment.toStringAsFixed(0)})",
+                                "Pay 50% (\u20B1${downPayment.toStringAsFixed(0)})",
                               ),
                             ),
                         ],
