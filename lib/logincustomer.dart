@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:projectfilecasasuzanna/customerdashboard_page.dart';
+import 'package:projectfilecasasuzanna/widgets/loading_button.dart';
 
 class LoginCustomerPage extends StatefulWidget {
   const LoginCustomerPage({super.key});
@@ -241,25 +242,15 @@ class _LoginCustomerPageState extends State<LoginCustomerPage> {
                       ),
 
                     /// LOGIN BUTTON
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : loginCustomer,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0B3D2E),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                    LoadingButton(
+                      isLoading: isLoading,
+                      onPressed: loginCustomer,
+                      text: "Login",
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0B3D2E),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: isLoading
-                            ? const CircularProgressIndicator(
-                                color: Colors.white,
-                              )
-                            : const Text(
-                                "Login",
-                                style: TextStyle(fontSize: 16),
-                              ),
                       ),
                     ),
 

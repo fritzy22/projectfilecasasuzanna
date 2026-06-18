@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'constants/package_data.dart';
 import 'logincustomer.dart';
+import 'utils/snackbar_helper.dart';
+import 'widgets/date_picker_field.dart';
+import 'widgets/loading_button.dart';
 
 class BookingFormPage extends StatefulWidget {
   const BookingFormPage({super.key});
@@ -28,12 +32,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   final String defaultPassword = "customer123";
 
-  final List<String> packages = ["Staycation", "Premium", "Party Venue"];
-  final Map<String, int> durations = {
-    "24hrs": 24,
-    "12hrs": 12,
-    "5hrs": 5,
-  };
+  final List<String> packages = PackageData.packageNames;
+  final Map<String, int> durations = PackageData.durations;
 
   /// Submit Booking
   Future<void> submitBooking() async {
@@ -41,9 +41,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
         startDate == null ||
         selectedPackage == null ||
         selectedDuration == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please complete all fields")),
-      );
+      showAppSnackBar(context, "Please complete all fields");
       return;
     }
 
@@ -133,13 +131,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
         ),
       );
     } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? "Auth Error")),
-      );
+      showAppSnackBar(context, e.message ?? "Auth Error");
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
+      showAppSnackBar(context, "Error: $e");
     } finally {
       setState(() => isLoading = false);
     }
@@ -147,12 +141,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   /// Pick Start Date
   Future<void> pickStartDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2030),
-    );
+    final picked = await pickDateFromContext(context);
 
     if (picked != null) {
       setState(() {
@@ -282,21 +271,11 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   const SizedBox(height: 15),
 
                   // Start Date
-                  GestureDetector(
+                  DatePickerField(
+                    label: "Start Date",
+                    value: startDate,
                     onTap: pickStartDate,
-                    child: Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      width: double.infinity,
-                      child: Text(
-                        startDate == null
-                            ? "Select Start Date"
-                            : DateFormat('yyyy-MM-dd').format(startDate!),
-                      ),
-                    ),
+                    placeholder: "Select Start Date",
                   ),
 
                   const SizedBox(height: 10),
@@ -314,16 +293,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
                   const SizedBox(height: 25),
 
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : submitBooking,
-                      child: isLoading
-                          ? const CircularProgressIndicator(
-                              color: Colors.white)
-                          : const Text("Submit Booking"),
-                    ),
+                  LoadingButton(
+                    isLoading: isLoading,
+                    onPressed: submitBooking,
+                    text: "Submit Booking",
                   ),
                 ],
               ),
