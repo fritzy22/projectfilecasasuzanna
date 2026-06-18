@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart';
 
+import 'constants/package_data.dart';
 import 'styles.dart';
 import 'staycation_details_page.dart';
 import 'premium_details_page.dart';
 import 'party_details_page.dart';
 import 'logincustomer.dart';
+import 'widgets/date_picker_field.dart';
+import 'widgets/loading_button.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -30,34 +32,8 @@ class _HomePageState extends State<HomePage> {
   String durationText = "";
   String totalAmountText = "";
 
-  /// PACKAGE DATA
-  final Map<int, Map<String, String>> packages = {
-    1: {
-      "name": "Staycation",
-      "price": "10000",
-      "image": "assets/images/stay.jpg"
-    },
-    2: {
-      "name": "Premium",
-      "price": "20000",
-      "image": "assets/images/hero.jpg"
-    },
-    3: {
-      "name": "Party Venue",
-      "price": "13000",
-      "image": "assets/images/partyy.jpg"
-    }
-  };
-
-  /// PACKAGE CAPACITY
-  final Map<int, int> packageCapacity = {
-    1: 25,
-    2: 50,
-    3: 50,
-  };
-
   String getPackageName(int? id) {
-    return packages[id]?["name"] ?? "";
+    return PackageData.getPackageName(id);
   }
 
   /// RESET FORM
@@ -72,12 +48,7 @@ class _HomePageState extends State<HomePage> {
 
   /// DATE PICKER
   Future<void> pickDate(bool isCheckIn) async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2030),
-    );
+    final date = await pickDateFromContext(context);
 
     if (date == null) return;
 
@@ -124,7 +95,7 @@ class _HomePageState extends State<HomePage> {
   void calculateTotalAmount() {
     if (selectedPackage == null) return;
 
-    int packagePrice = int.parse(packages[selectedPackage]!["price"]!);
+    int packagePrice = PackageData.getPackagePrice(selectedPackage);
 
     int days = 1;
 
@@ -339,20 +310,20 @@ class _HomePageState extends State<HomePage> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                "PAX: ${packageCapacity[selectedPackage]!}",
+                "PAX: ${PackageData.getPackageCapacity(selectedPackage)}",
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           const SizedBox(height: 20),
-          ElevatedButton(
+          LoadingButton(
+            isLoading: isChecking,
             onPressed: checkAvailability,
+            text: "CHECK AVAILABILITY",
+            fontSize: 18,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.blue,
               minimumSize: const Size(double.infinity, 50),
             ),
-            child: isChecking
-                ? const CircularProgressIndicator(color: Colors.white)
-                : const Text("CHECK AVAILABILITY", style: TextStyle(fontSize: 18)),
           ),
         ],
       ),
@@ -375,17 +346,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _dateField(String label, DateTime? value, VoidCallback? onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: InputDecorator(
-        decoration: InputDecoration(labelText: label),
-        child: Text(value == null ? "Select Date" : DateFormat('yyyy-MM-dd').format(value)),
-      ),
-    );
+    return DatePickerField(label: label, value: value, onTap: onTap);
   }
 
   Widget _packageResultCard() {
-    var data = packages[selectedPackage]!;
+    final pkg = PackageData.packages[selectedPackage]!;
 
     return Container(
       width: 320,
@@ -397,12 +362,12 @@ class _HomePageState extends State<HomePage> {
       ),
       child: Column(
         children: [
-          Image.asset(data["image"]!, height: 180, fit: BoxFit.cover),
+          Image.asset(pkg.image, height: 180, fit: BoxFit.cover),
           const SizedBox(height: 10),
-          Text(data["name"]!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          Text("₱${data["price"]!}", style: const TextStyle(fontSize: 18, color: Colors.green)),
+          Text(pkg.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text("₱${pkg.price}", style: const TextStyle(fontSize: 18, color: Colors.green)),
           const SizedBox(height: 10),
-          Text("PAX: ${packageCapacity[selectedPackage]!}", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Text("PAX: ${pkg.capacity}", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 15),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.gold),

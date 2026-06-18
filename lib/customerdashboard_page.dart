@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'utils/snackbar_helper.dart';
 
 class CustomerDashboardPage extends StatelessWidget {
   const CustomerDashboardPage({super.key});
@@ -32,11 +33,7 @@ class CustomerDashboardPage extends StatelessWidget {
               await FirebaseAuth.instance
                   .sendPasswordResetEmail(email: user.email!);
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Password reset email sent."),
-                ),
-              );
+              showAppSnackBar(context, "Password reset email sent.");
             },
           ),
 
@@ -150,11 +147,7 @@ class CustomerDashboardPage extends StatelessWidget {
                                   "status": "Cancelled",
                                 });
 
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Booking Cancelled"),
-                                  ),
-                                );
+                                showAppSnackBar(context, "Booking Cancelled");
                               },
                               child: const Text("Cancel"),
                             ),
@@ -178,13 +171,7 @@ class CustomerDashboardPage extends StatelessWidget {
                                   "paidAmount": downPayment,
                                 });
 
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      "50% Payment (₱${downPayment.toStringAsFixed(0)}) Recorded",
-                                    ),
-                                  ),
-                                );
+                                showAppSnackBar(context, "50% Payment (₱${downPayment.toStringAsFixed(0)}) Recorded");
                               },
                               child: Text(
                                 "Pay 50% (₱${downPayment.toStringAsFixed(0)})",
