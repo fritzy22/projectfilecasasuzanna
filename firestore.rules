@@ -2,6 +2,47 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Users collection: authenticated users can read/write only their own doc
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Bookings collection
+    match /bookings/{bookingId} {
+      // Authenticated users can read their own bookings
+      allow read: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+
+      // Authenticated users can create bookings linked to themselves
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+
+      // Owners can only update status to "Cancelled" or paymentStatus
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid
+        && (
+          // Allow cancelling a Pending booking
+          (resource.data.status == "Pending"
+            && request.resource.data.status == "Cancelled"
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(["status"]))
+          ||
+          // Allow recording a downpayment on an Approved booking
+          (resource.data.status == "Approved"
+            && resource.data.paymentStatus == "Unpaid"
+            && request.resource.data.paymentStatus == "Downpayment Paid"
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(["paymentStatus", "paidAmount"]))
+        );
+
+      allow delete: if false;
+    }
+
+    // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
     }

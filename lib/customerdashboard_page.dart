@@ -66,8 +66,8 @@ class CustomerDashboardPage extends StatelessWidget {
 
           /// Error State
           if (snapshot.hasError) {
-            return Center(
-              child: Text("Error: ${snapshot.error}"),
+            return const Center(
+              child: Text("Something went wrong. Please try again."),
             );
           }
 
@@ -142,6 +142,7 @@ class CustomerDashboardPage extends StatelessWidget {
                                 backgroundColor: Colors.red,
                               ),
                               onPressed: () async {
+                                if (data["userId"] != user.uid) return;
 
                                 await FirebaseFirestore.instance
                                     .collection("bookings")
@@ -169,6 +170,7 @@ class CustomerDashboardPage extends StatelessWidget {
                                 backgroundColor: Colors.green,
                               ),
                               onPressed: () async {
+                                if (data["userId"] != user.uid) return;
 
                                 await FirebaseFirestore.instance
                                     .collection("bookings")
