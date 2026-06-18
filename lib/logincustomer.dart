@@ -68,8 +68,8 @@ class _LoginCustomerPageState extends State<LoginCustomerPage> {
       }
     } on FirebaseAuthException catch (e) {
       setState(() => errorMessage = e.message ?? "Login failed.");
-    } catch (e) {
-      setState(() => errorMessage = e.toString());
+    } catch (_) {
+      setState(() => errorMessage = "An unexpected error occurred. Please try again.");
     }
 
     setState(() => isLoading = false);

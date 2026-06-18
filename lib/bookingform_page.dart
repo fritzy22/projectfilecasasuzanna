@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -26,8 +28,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   bool isLoading = false;
 
-  final String defaultPassword = "customer123";
-
   final List<String> packages = ["Staycation", "Premium", "Party Venue"];
   final Map<String, int> durations = {
     "24hrs": 24,
@@ -50,10 +50,12 @@ class _BookingFormPageState extends State<BookingFormPage> {
     try {
       setState(() => isLoading = true);
 
+      final temporaryPassword = _generateSecurePassword();
+
       UserCredential userCredential =
           await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: emailController.text.trim(),
-        password: defaultPassword,
+        password: temporaryPassword,
       );
 
       final user = userCredential.user;
@@ -94,6 +96,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
         "createdAt": FieldValue.serverTimestamp(),
       });
 
+      await FirebaseAuth.instance
+          .sendPasswordResetEmail(email: emailController.text.trim());
+
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -101,18 +106,17 @@ class _BookingFormPageState extends State<BookingFormPage> {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
           title: const Text("Account Created"),
-          content: Column(
+          content: const Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Your account has been created."),
-              const SizedBox(height: 10),
+              Text("Your account has been created."),
+              SizedBox(height: 10),
               Text(
-                "Default Password: $defaultPassword",
-                style: const TextStyle(
+                "A password reset link has been sent to your email. "
+                "Please set your own password before logging in.",
+                style: TextStyle(
                     fontWeight: FontWeight.bold, color: Colors.blue),
               ),
-              const SizedBox(height: 10),
-              const Text("You can change it in Customer Portal."),
             ],
           ),
           actions: [
@@ -136,13 +140,39 @@ class _BookingFormPageState extends State<BookingFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message ?? "Auth Error")),
       );
-    } catch (e) {
+    } catch (_) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
+        const SnackBar(content: Text("An unexpected error occurred. Please try again.")),
       );
     } finally {
       setState(() => isLoading = false);
     }
+  }
+
+  String _generateSecurePassword() {
+    const length = 16;
+    const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+    const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const digits = '0123456789';
+    const special = '!@#\$%^&*';
+    const allChars = lowercase + uppercase + digits + special;
+
+    final random = Random.secure();
+
+    final mandatoryChars = [
+      lowercase[random.nextInt(lowercase.length)],
+      uppercase[random.nextInt(uppercase.length)],
+      digits[random.nextInt(digits.length)],
+      special[random.nextInt(special.length)],
+    ];
+
+    final remainingChars = List.generate(
+      length - mandatoryChars.length,
+      (_) => allChars[random.nextInt(allChars.length)],
+    );
+
+    final combined = [...mandatoryChars, ...remainingChars]..shuffle(random);
+    return combined.join();
   }
 
   /// Pick Start Date
@@ -197,48 +227,85 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   // First Name
                   TextFormField(
                     controller: firstNameController,
+                    maxLength: 50,
                     decoration: const InputDecoration(
                       labelText: "First Name",
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                        value!.isEmpty ? "Enter first name" : null,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Enter first name";
+                      }
+                      if (!RegExp(r"^[a-zA-Z\s\-']+$").hasMatch(value.trim())) {
+                        return "Name can only contain letters, spaces, hyphens, and apostrophes";
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 15),
 
                   // Last Name
                   TextFormField(
                     controller: lastNameController,
+                    maxLength: 50,
                     decoration: const InputDecoration(
                       labelText: "Last Name",
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                        value!.isEmpty ? "Enter last name" : null,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Enter last name";
+                      }
+                      if (!RegExp(r"^[a-zA-Z\s\-']+$").hasMatch(value.trim())) {
+                        return "Name can only contain letters, spaces, hyphens, and apostrophes";
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 15),
 
                   // Email
                   TextFormField(
                     controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
                       labelText: "Email (Username)",
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                        value!.isEmpty ? "Enter email" : null,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Enter email";
+                      }
+                      final emailRegex = RegExp(
+                        r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+                      );
+                      if (!emailRegex.hasMatch(value.trim())) {
+                        return "Enter a valid email address";
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 15),
 
                   // Phone
                   TextFormField(
                     controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 15,
                     decoration: const InputDecoration(
                       labelText: "Phone Number",
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) =>
-                        value!.isEmpty ? "Enter phone number" : null,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Enter phone number";
+                      }
+                      final phoneRegex = RegExp(r'^\+?[0-9]{7,15}$');
+                      if (!phoneRegex.hasMatch(value.trim())) {
+                        return "Enter a valid phone number (7-15 digits)";
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 15),
 
